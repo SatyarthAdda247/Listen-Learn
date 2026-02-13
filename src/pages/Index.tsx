@@ -5,18 +5,17 @@ import AudioPlayer from "@/components/AudioPlayer";
 import FloatingAudioBar from "@/components/FloatingAudioBar";
 import PostListenNudge from "@/components/PostListenNudge";
 import heroImage from "@/assets/article-hero.jpg";
-
-const MOCK_DURATION = 72;
+import { winterOlympicsSummary } from "@/utils/articleSummary";
 
 const Index = () => {
   const [isPlaying, setIsPlaying] = useState(false);
   const [progress, setProgress] = useState(0);
   const [currentTime, setCurrentTime] = useState(0);
+  const [duration, setDuration] = useState(0);
   const [showFloatingBar, setShowFloatingBar] = useState(false);
   const [hasStarted, setHasStarted] = useState(false);
   const [showNudge, setShowNudge] = useState(false);
   const playerRef = useRef<HTMLDivElement>(null);
-  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   // Track if audio player is scrolled out of view
   useEffect(() => {
@@ -29,29 +28,12 @@ const Index = () => {
     return () => observer.disconnect();
   }, [hasStarted]);
 
-  // Simulate audio progress for floating bar sync
-  useEffect(() => {
-    if (isPlaying) {
-      intervalRef.current = setInterval(() => {
-        setCurrentTime((prev) => {
-          const next = prev + 0.1;
-          if (next >= MOCK_DURATION) {
-            setIsPlaying(false);
-            setShowNudge(true);
-            if (intervalRef.current) clearInterval(intervalRef.current);
-            return MOCK_DURATION;
-          }
-          setProgress((next / MOCK_DURATION) * 100);
-          return next;
-        });
-      }, 100);
-    } else if (intervalRef.current) {
-      clearInterval(intervalRef.current);
-    }
-    return () => {
-      if (intervalRef.current) clearInterval(intervalRef.current);
-    };
-  }, [isPlaying]);
+  // Handle progress updates from AudioPlayer
+  const handleProgressUpdate = useCallback((newProgress: number, newCurrentTime: number, newDuration: number) => {
+    setProgress(newProgress);
+    setCurrentTime(newCurrentTime);
+    setDuration(newDuration);
+  }, []);
 
   const handlePlayStateChange = useCallback((playing: boolean) => {
     setIsPlaying(playing);
@@ -91,7 +73,7 @@ const Index = () => {
         isPlaying={isPlaying}
         progress={progress}
         currentTime={currentTime}
-        duration={MOCK_DURATION}
+        duration={duration}
         onToggle={toggleFloatingBar}
         visible={showFloatingBar && hasStarted}
       />
@@ -126,8 +108,10 @@ const Index = () => {
           {/* Audio Player */}
           <div ref={playerRef} className="mb-6">
             <AudioPlayer
+              text={winterOlympicsSummary.text}
               onPlayStateChange={handlePlayStateChange}
               onComplete={handleComplete}
+              onProgressUpdate={handleProgressUpdate}
             />
           </div>
 
